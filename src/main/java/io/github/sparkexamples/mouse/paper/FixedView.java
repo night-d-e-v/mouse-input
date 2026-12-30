@@ -17,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
@@ -39,9 +40,7 @@ final class FixedView {
         player = ((CraftPlayer) owner).getHandle();
         start = owner.getLocation();
         var world = owner.getWorld();
-        var eye = owner.getEyeLocation();
-        var front = eye.clone().add(eye.getDirection().multiply(0.42));
-        if (front.getBlock().isPassable()) eye = front;
+        var eye = MouseInput.cameraLocation(owner);
 
         camera = handle(world.createEntity(eye, ItemDisplay.class));
         seat = handle(world.createEntity(start, ItemDisplay.class));
@@ -52,6 +51,8 @@ final class FixedView {
         plus = world.createEntity(eye, TextDisplay.class);
         plus.setBillboard(Display.Billboard.CENTER);
         plus.setBrightness(new Display.Brightness(15, 15));
+        plus.setDefaultBackground(false);
+        plus.setBackgroundColor(Color.fromARGB(0));
         plus.setShadowed(true);
         plus.text(Component.text("+", NamedTextColor.AQUA));
         marker = handle(plus);
@@ -83,12 +84,13 @@ final class FixedView {
     }
 
     private void position(float x, float y) {
-        // 基準 FOV 70°、仮想画面の高さ 480。文字の原点は中央下なので 5 px 下げる。
+        // 基準 FOV 70°、仮想画面の高さ 480。拡大しても「＋」の中心を判定位置に合わせる。
         float depth = 0.4f;
+        float size = 2.6f;
         float unit = (float) (depth * Math.tan(Math.toRadians(35)) / 240);
         plus.setTransformationMatrix(new Matrix4f()
-                .translation((x - Cursor.WIDTH / 2f) * unit, (Cursor.HEIGHT / 2f - y - 5) * unit, -depth)
-                .scale(40 * unit));
+                .translation((x - Cursor.WIDTH / 2f) * unit, (Cursor.HEIGHT / 2f - y - 5 * size) * unit, -depth)
+                .scale(40 * size * unit));
         lastX = x;
         lastY = y;
     }

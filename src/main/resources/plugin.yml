@@ -4,8 +4,8 @@ main: io.github.sparkexamples.mouse.example.MouseInputPlugin
 api-version: '1.21.11'
 commands:
   mouseinput:
-    description: 固定視点でカーソル・クリック・ホイールを確認
-    usage: /mouseinput [40～200]
+    description: カーソル・クリック・ホイールの確認、または職業選択のデモ
+    usage: /mouseinput [40～200|class]
     permission: mouseinput.demo
   mousegesture:
     description: 盾の右タップ・ドラッグと採掘中の左長押しを観察

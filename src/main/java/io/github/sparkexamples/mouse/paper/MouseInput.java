@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -38,11 +39,13 @@ public final class MouseInput implements Listener, AutoCloseable {
         final ClickFilter clicks = new ClickFilter();
         final FixedView view;
         final Consumer<MouseFrame> receiver;
+        final Runnable onClose;
         int scroll;
 
-        Session(Player owner, int sensitivity, Consumer<MouseFrame> receiver) {
+        Session(Player owner, int sensitivity, Consumer<MouseFrame> receiver, Runnable onClose) {
             this.owner = owner;
             this.receiver = Objects.requireNonNull(receiver);
+            this.onClose = Objects.requireNonNull(onClose);
             cursor = new Cursor(owner.getYaw(), owner.getPitch(), sensitivity, true);
             view = new FixedView(owner, clicks);
         }
@@ -77,11 +80,23 @@ public final class MouseInput implements Listener, AutoCloseable {
         return sessions.containsKey(player.getUniqueId());
     }
 
+    /** 固定カメラの原点。表示を重ねる場合は open と同じタイミングで取得する。 */
+    public static Location cameraLocation(Player player) {
+        var eye = player.getEyeLocation();
+        var front = eye.clone().add(eye.getDirection().multiply(0.42));
+        return front.getBlock().isPassable() ? front : eye;
+    }
+
     /** 既に開いている場合や、空中・乗車中・観戦中などは false。感度は 40～200 %。 */
     public boolean open(Player player, int sensitivity, Consumer<MouseFrame> receiver) {
+        return open(player, sensitivity, receiver, () -> {});
+    }
+
+    /** 開いた画面を片付ける。F、切断、テレポートなど、どの終了経路でも一度だけ呼ぶ。 */
+    public boolean open(Player player, int sensitivity, Consumer<MouseFrame> receiver, Runnable onClose) {
         if (timer.isCancelled() || isOpen(player) || !available(player)) return false;
         player.clearActiveItem();
-        sessions.put(player.getUniqueId(), new Session(player, sensitivity, receiver));
+        sessions.put(player.getUniqueId(), new Session(player, sensitivity, receiver, onClose));
         return true;
     }
 
@@ -102,7 +117,16 @@ public final class MouseInput implements Listener, AutoCloseable {
 
     public void close(Player player) {
         Session session = sessions.remove(player.getUniqueId());
-        if (session != null) session.view.close(player.isOnline());
+        if (session == null) return;
+        try {
+            session.view.close(player.isOnline());
+        } finally {
+            try {
+                session.onClose.run();
+            } catch (RuntimeException failure) {
+                plugin.getLogger().log(Level.SEVERE, "画面の終了処理に失敗しました", failure);
+            }
+        }
     }
 
     @Override public void close() {

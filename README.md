@@ -1,42 +1,56 @@
 # Mouse Input for Paper
 
-**視点を固定したまま、水色の「＋」を動かして左クリック。** ダンジョンの入口で「入場する」を選べるメニューにも使えます。
+**視点を固定したまま、マウスで職業を選べます。** 水色の「＋」を好きなカードに合わせて、青くなったら左クリック。
 
-![ダンジョンの入口で「入場する」ボタンに水色のカーソルを合わせた例](docs/example.png)
+![ギルドで職業を選ぶ画面。魔法使いの「選択する」に水色のカーソルを合わせると、右のカードが青くなる](docs/example.png)
 
-*応用イメージ（AI 生成）。ボタンの描画と入場処理は自作部分です。標準デモではカーソルとクリック判定を試せます。*
+<details>
+<summary>左クリックで「魔法使い」を選び、カーソルを「剣士」に移すと？</summary>
 
-## 試してみる
+選んだ「魔法使い」は緑の「選択中」のままです。青くなった「剣士」をクリックすると、選択が切り替わります。
+
+![選択中の魔法使いは緑のまま、カーソルを移した剣士が青くなったゲーム画面](docs/selected.png)
+
+</details>
+
+## ゲーム内で試す
 
 1. [ビルド](#ビルド)した JAR を Paper 1.21.11（Java 21）の `plugins/` に入れて起動します。
-2. OP で地面に立ち、紙を手に持って `/mouseinput` を実行します。
-3. 水色の「＋」を画面中央に合わせて左クリックすると「中央を選択しました。」と表示されます。右クリックやホイールの入力も画面下で確認できます。**F** で終了します。
+2. OP で地面に立ち、一人称で `/mouseinput class` を実行します。専用の MOD やリソースパックは不要です。
+3. 好きなカードを左クリックで選び、**F** で閉じます。スクリーンショットは **F1** で通常の照準と手元を隠して撮影しました。
 
-長押しやドラッグは、盾をメインハンドに持って `/mousegesture` で試せます。このモードでは通常の採掘も実行されます。
+選択はメニューを閉じるまで有効です。職業を保存したりスキルを付与したりする場合は、[ClassMenu.java](src/main/java/io/github/sparkexamples/mouse/example/ClassMenu.java) の `update` で `selected = target` の直後に処理を追加してください。
 
-## クリックで入場処理を呼び出す
+## クリックを判定する
 
-`inside` にボタンの左上の座標と幅・高さを渡します。次の例では中央の 96 × 28 の範囲を判定します。
+`inside` には左上の座標、幅、高さを渡します。写真の右端にある「魔法使い」のカードだけを判定する例です。
 
 ```java
 // onEnable で一度だけ作成
 input = new MouseInput(this);
 
-// メニューを開くとき
+// 描画は省略。入力だけを受け取る
 boolean opened = input.open(player, 100, frame -> {
-    if (frame.button() == MouseFrame.Button.LEFT && frame.inside(224, 130, 96, 28)) {
-        input.close(player);
-        enterDungeon(player); // 自作の入場処理
+    if (frame.button() == MouseFrame.Button.LEFT && frame.inside(364, 42, 156, 206)) {
+        player.sendMessage("魔法使いを選択しました");
     }
 });
 
 // onDisable で input.close()
 ```
 
+## ほかの入力を試す
+
+- 紙を持って `/mouseinput` を実行すると、座標・左右クリック・ホイールの値を画面下で確認できます。中央を左クリックすると「中央を選択しました。」と表示されます。**F** で終了します。
+- 盾をメインハンドに持って `/mousegesture` を実行すると、右ドラッグと左長押しを試せます。通常の採掘も実行されます。もう一度同じコマンドで終了します。
+
+## 実装を読む
+
 移植するファイルの一覧は [AGENTS.md](AGENTS.md) にあります。
 
 | 実装したい処理 | コード |
 | --- | --- |
+| 職業カードの描画、カーソルが重なったときの色変更、選択の切り替え | [ClassMenu](src/main/java/io/github/sparkexamples/mouse/example/ClassMenu.java) |
 | 視点固定、入力の取得、終了処理 | [MouseInput](src/main/java/io/github/sparkexamples/mouse/paper/MouseInput.java) / [FixedView](src/main/java/io/github/sparkexamples/mouse/paper/FixedView.java) |
 | yaw・pitch → 544×288 の座標、ホイール方向 | [Cursor](src/main/java/io/github/sparkexamples/mouse/core/Cursor.java) / [MouseFrame](src/main/java/io/github/sparkexamples/mouse/core/MouseFrame.java) |
 | 左右クリックと重複の除去 | [InboundClicks](src/main/java/io/github/sparkexamples/mouse/paper/InboundClicks.java) / [ClickFilter](src/main/java/io/github/sparkexamples/mouse/core/ClickFilter.java) |

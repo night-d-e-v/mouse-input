@@ -41,6 +41,11 @@ public final class MouseInputPlugin extends JavaPlugin {
             input.close(player);
             return true;
         }
+        if (args.length == 1 && args[0].equalsIgnoreCase("class")) {
+            if (new ClassMenu(this, player).open(input)) gestures.close(player);
+            else player.sendMessage("乗り物を降り、地面の上で静止してから実行してください。観戦中は使えません。");
+            return true;
+        }
         if (args.length > 1 || (args.length == 1 && !args[0].matches("[0-9]{2,3}"))) return false;
         int sensitivity = args.length == 0 ? 100 : Integer.parseInt(args[0]);
         if (sensitivity < 40 || sensitivity > 200) return false;
