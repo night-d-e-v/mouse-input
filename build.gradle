@@ -1,0 +1,59 @@
+plugins {
+    id 'java'
+}
+
+group = 'io.github.sparkexamples'
+version = '1.1.0'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// Mojang マッピングの Paper 本体とライブラリをコンパイル時だけ参照する。
+def paper = file(providers.gradleProperty('paperDir')
+    .orElse(providers.environmentVariable('PAPER_DIR')).getOrElse('paper'))
+def serverJar = new File(paper, 'versions/1.21.11/paper-1.21.11.jar')
+def libraries = new File(paper, 'libraries')
+dependencies {
+    compileOnly files(serverJar)
+    compileOnly fileTree(libraries) { include '**/*.jar' }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+tasks.named('compileJava') {
+    doFirst {
+        if (!serverJar.isFile() || !libraries.isDirectory()) {
+            throw new GradleException("起動済みの Paper 1.21.11 のルートを -PpaperDir=... で指定してください。参照先 ${paper}")
+        }
+    }
+}
+tasks.named('jar') {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from 'LICENSE'
+    manifest { attributes 'paperweight-mappings-namespace': 'mojang' }
+}
+
+// ./gradlew test は Paper 未導入の環境でも動く。core の依存先を JDK に限定する。
+sourceSets.test.compileClasspath = files()
+sourceSets.test.runtimeClasspath = sourceSets.test.output
+tasks.named('compileTestJava') {
+    source fileTree('src/main/java') { include '**/core/*.java' }
+}
+tasks.register('runInputChecks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sparkexamples.mouse.core.InputChecks'
+}
+tasks.register('runGestureChecks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.sparkexamples.mouse.core.GestureChecks'
+}
+tasks.named('test') {
+    include '**/*Test.class'
+    dependsOn 'runInputChecks', 'runGestureChecks'
+}
