@@ -31,4 +31,11 @@ boolean opened = input.open(player, 100, frame -> {
 
 試す場合は JAR を `plugins/` に入れ、OP で地面に立ち `/mouseinput` を実行。紙を持つと空中への右クリックも試せます。F で終了します。`/mousegesture` は盾をメインハンドで使う別の例です。採掘は実際に行われます。
 
+## クレジット
+
+- `mouse-input` は、[@Cajuut](https://github.com/Cajuut) さんのアイデアをもとに実装しました。
+- [@nisesimadao](https://github.com/nisesimadao) さんから `screen-ui` の使用許可をいただき、ホットバーのスロット変更をスクロールとして扱う仕組みを参考にしました。
+
+## ライセンス
+
 [MIT](LICENSE) · [Kestrel by Spark-offical](https://github.com/Spark-offical/smpserver-dev) の方式を独立したサンプルにしたものです。
