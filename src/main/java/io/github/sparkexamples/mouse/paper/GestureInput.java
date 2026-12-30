@@ -78,11 +78,19 @@ public final class GestureInput implements Listener, AutoCloseable {
 
     private final Plugin plugin;
     private final BukkitTask timer;
+    private final int digMaxTicks;
     private final Map<UUID, State> observers = new HashMap<>();
     private long tick;
 
+    /** 採掘の長押し期限は 5 秒（100 tick）。黒曜石など長いブロックはコンストラクタで延ばす。 */
     public GestureInput(Plugin plugin) {
+        this(plugin, 100);
+    }
+
+    public GestureInput(Plugin plugin, int digMaxTicks) {
+        if (digMaxTicks < 1) throw new IllegalArgumentException("digMaxTicks must be positive");
         this.plugin = plugin;
+        this.digMaxTicks = digMaxTicks;
         var server = plugin.getServer();
         server.getPluginManager().registerEvents(this, plugin);
         timer = server.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
@@ -142,7 +150,7 @@ public final class GestureInput implements Listener, AutoCloseable {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void start(BlockDamageEvent e) {
         var s = observers.get(e.getPlayer().getUniqueId());
-        if (s != null && !e.getInstaBreak()) s.left.start(e.getBlock(), tick, 100);
+        if (s != null && !e.getInstaBreak()) s.left.start(e.getBlock(), tick, digMaxTicks);
     }
 
     @EventHandler
